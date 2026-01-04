@@ -1,0 +1,1 @@
+Deno.writeTextFile("saiteigen.html", await fetch("https://search.yahoo.co.jp/search?p=%E6%9D%B1%E6%96%B9&ei=UTF-8").then((res) => res.text()));
