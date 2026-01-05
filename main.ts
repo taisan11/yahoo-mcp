@@ -78,6 +78,42 @@ function extractTotalResults(html: string) {
   return match[1].replace(/,/g, '');
 }
 
+/** 検索結果をMarkdown形式に変換 */
+function formatAsMarkdown(structuredContent: {
+  query: string;
+  page: number;
+  totalResults: string | null;
+  results: Array<{ title: string; url: string; description: string }>;
+  pagination: {
+    currentPage: number;
+    hasNext: boolean;
+    hasPrev: boolean;
+    totalPages: number;
+  };
+}): string {
+  let markdown = '';
+  
+  markdown += `# 検索結果\n`;
+  markdown += `**ページ:** ${structuredContent.page} / ${structuredContent.pagination.totalPages}\n`;
+  markdown += `**総検索結果数:** 約${structuredContent.totalResults || '不明'}件\n\n`;
+  
+  markdown += '## 一覧\n';
+  
+  structuredContent.results.forEach((result, index) => {
+    markdown += `### ${index + 1}. ${result.title}\n`;
+    markdown += `**URL:** [${result.url}](${result.url})\n`;
+    markdown += `**説明:** ${result.description}\n\n`;
+  });
+  
+  markdown += '## ページ情報\n';
+  markdown += `- **現在のページ:** ${structuredContent.pagination.currentPage}\n`;
+  markdown += `- **前ページ:** ${structuredContent.pagination.hasPrev ? structuredContent.pagination.currentPage - 1 : 'なし'}\n`;
+  markdown += `- **次ページ:** ${structuredContent.pagination.hasNext ? structuredContent.pagination.currentPage + 1 : 'なし'}\n`;
+  markdown += `- **総ページ数:** ${structuredContent.pagination.totalPages}\n`;
+  
+  return markdown;
+}
+
 /** MCPサーバーを作成する関数 */
 export function createMcpServer() {
   const mcpServer = new McpServer({
@@ -125,14 +161,15 @@ export function createMcpServer() {
       pagination,
     };
 
-    // textとstructuredContentを以下の形で返却する
+    // Markdown形式で返却する
+    const markdownContent = formatAsMarkdown(structuredContent);
     return {
       content: [{
         type: "text",
-        text: JSON.stringify(structuredContent, null, 2),
+        text: markdownContent,
       }],
       structuredContent: {
-        result: JSON.stringify(structuredContent),
+        result: markdownContent,
       },
     };
   });
